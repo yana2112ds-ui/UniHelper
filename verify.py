@@ -52,4 +52,3 @@ def verify_journal():
 
 if __name__ == "__main__":
     verify_journal()
-
