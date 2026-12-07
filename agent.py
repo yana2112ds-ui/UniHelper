@@ -63,21 +63,3 @@ class UniHelperAgent:
 
         # Если категория "вне_темы"
         return "Извините, я не знаю ответа на этот вопрос. Я помогаю только с вопросами об университете. Вы можете обратиться в деканат.", category
-from journal import add_event
-
-user_message = input("Вы: ")
-
-bot_response = "Библиотека находится на первом этаже"
-
-print(bot_response)
-
-add_event(
-    "question",
-    "answer",
-    user_message,
-    bot_response
-)
-from report import generate_report
-if user_message.strip() == "/report":
-    generate_report()
-
