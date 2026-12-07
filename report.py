@@ -34,7 +34,7 @@ def generate_report():
     for category, count in categories.items():
         print(f"{category}: {count}")
 
-    print(f"\nПередано сотруднику: {transferred}")
+    print(f"\nТребуют рассмотрения сотрудником: {transferred}")
     print("\n======================================\n")
 
 

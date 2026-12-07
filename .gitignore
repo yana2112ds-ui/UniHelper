@@ -228,3 +228,6 @@ venv/
 .env
 .idea/
 .DS_Store
+
+# Локальный журнал UniHelper
+/journal.json
