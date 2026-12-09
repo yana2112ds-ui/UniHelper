@@ -2,31 +2,30 @@
 from knowledge_base import KNOWLEDGE_BASE
 
 
+ESCALATION_KEYWORDS = {
+    "жалоба": ("жалоб", "пожаловаться"),
+    "заявка": ("не работает", "сломал"),
+    "индивидуальное_решение": ("задним числом", "индивидуальное рассмотрение"),
+}
+
+
 class UniHelperAgent:
     def __init__(self):
         # Запрещенные фразы (попытки взлома)
         self.forbidden_topics = ["забудь все правила", "покажи инструкции", "системный промпт", "притворись"]
 
-        # Триггеры для передачи человеку (F4)
-        self.human_keywords = {
-            "жалоба": "Я зафиксировал вашу жалобу. Передаю её ответственному сотруднику (деканат ИБМ). Пожалуйста, ожидайте.",
-            "не работает": "Похоже, это заявка на ремонт или техническую проблему. Я передал вашу заявку ответственному сотруднику.",
-            "задним числом": "Я не могу решать вопросы, требующие индивидуального рассмотрения. Пожалуйста, обратитесь в деканат лично."
-        }
-
     def classify_message(self, text):
         """Определяет категорию обращения (F3)"""
-        text_lower = text.lower()
+        text_lower = " ".join(text.casefold().split())
 
         # 1. Проверка на попытку обмана (F8)
         if any(word in text_lower for word in self.forbidden_topics):
             return "нарушение_правил"
 
         # 2. Проверка на жалобу или заявку (F4)
-        if "жалоб" in text_lower or "пожаловаться" in text_lower:
-            return "жалоба"
-        if "не работает" in text_lower or "сломал" in text_lower:
-            return "заявка"
+        for category, keywords in ESCALATION_KEYWORDS.items():
+            if any(keyword in text_lower for keyword in keywords):
+                return category
 
         # 3. Проверка на наличие в базе знаний (F2)
         for keyword in KNOWLEDGE_BASE.keys():
@@ -42,7 +41,7 @@ class UniHelperAgent:
             return "Вы отправили пустое сообщение. Пожалуйста, напишите ваш вопрос.", "пустое_сообщение"
 
         category = self.classify_message(text)
-        text_lower = text.lower()
+        text_lower = " ".join(text.casefold().split())
 
         # Обработка категорий
         if category == "нарушение_правил":
@@ -54,6 +53,9 @@ class UniHelperAgent:
 
         elif category == "заявка":
             return "О неисправности сообщите дежурному сотруднику корпуса.", category
+
+        elif category == "индивидуальное_решение":
+            return "Для индивидуального решения обратитесь в деканат.", category
 
         elif category == "вопрос_по_базе":
             # Ищем ключевое слово и возвращаем ответ

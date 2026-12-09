@@ -1,7 +1,8 @@
 
-import json
 from pathlib import Path
 from collections import Counter
+
+from journal import load_journal
 
 BASE_DIR = Path(__file__).resolve().parent
 JOURNAL_FILE = BASE_DIR / "journal.json"
@@ -12,8 +13,7 @@ def generate_report():
         print("Журнал не найден.")
         return
 
-    with open(JOURNAL_FILE, "r", encoding="utf-8") as file:
-        journal = json.load(file)
+    journal = load_journal()
 
     total = len(journal)
 
@@ -36,6 +36,18 @@ def generate_report():
 
     print(f"\nТребуют рассмотрения сотрудником: {transferred}")
     print("\n======================================\n")
+
+
+def show_queue():
+    """Показывает зарегистрированные обращения для просмотра сотрудником."""
+    print("Локальная очередь обращений:")
+    queued = [event for event in load_journal() if event.get("action") == "transfer"]
+    if not queued:
+        print("Очередь пуста.")
+        return
+
+    for event in queued:
+        print(f"№{event.get('id', '—')} | {event.get('category', '—')}")
 
 
 if __name__ == "__main__":
