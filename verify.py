@@ -1,54 +1,46 @@
+import argparse
+from pathlib import Path
 
-from journal import (
-    load_journal,
-    calculate_hash,
-    GENESIS_HASH
-)
+from journal import load_journal, migrate_legacy_journal, validate_chain
 
 
-def verify_journal():
+def verify_journal(path=None):
     """Проверяет целостность SHA-256 хэш-цепочки."""
+    try:
+        if path is not None and not Path(path).is_file():
+            raise ValueError("Файл журнала не найден.")
+        events = load_journal(path)
+        validate_chain(events)
+    except (OSError, ValueError) as error:
+        print(f"ОШИБКА: {error}")
+        return False
 
-    journal = load_journal()
-
-    if not journal:
+    if not events:
         print("Журнал пуст.")
         return True
 
-    previous_hash = GENESIS_HASH
-
-    for index, event in enumerate(journal):
-
-        # Проверяем наличие обязательных полей
-        if "hash" not in event or "previous_hash" not in event:
-            print(f"ОШИБКА: запись №{index + 1} не содержит хэшей.")
-            return False
-
-        # Проверяем связь с предыдущей записью
-        if event["previous_hash"] != previous_hash:
-            print(
-                f"ОШИБКА: нарушена связь в записи №{index + 1}."
-            )
-            return False
-
-        # Пересчитываем хэш текущей записи
-        calculated_hash = calculate_hash(event)
-
-        # Сравниваем с сохранённым хэшем
-        if calculated_hash != event["hash"]:
-            print(
-                f"ОШИБКА: запись №{index + 1} была изменена!"
-            )
-            return False
-
-        previous_hash = event["hash"]
-
     print("ПРОВЕРКА ПРОЙДЕНА!")
     print("Хэш-цепочка не нарушена.")
-    print(f"Проверено записей: {len(journal)}")
-
+    print(f"Проверено записей: {len(events)}")
     return True
 
 
+def main():
+    parser = argparse.ArgumentParser(description="Проверка хэш-цепочки UniHelper")
+    parser.add_argument("path", type=Path, nargs="?", help="Путь к журналу или его копии")
+    parser.add_argument("--migrate-legacy", action="store_true", help="Добавить хэши в старый журнал")
+    args = parser.parse_args()
+    if args.migrate_legacy:
+        if args.path is None:
+            parser.error("--migrate-legacy требует явного пути к файлу")
+        try:
+            count = migrate_legacy_journal(args.path)
+        except (OSError, ValueError) as error:
+            print(f"ОШИБКА: {error}")
+            return 1
+        print(f"Добавлены хэши к записям: {count}")
+    return 0 if verify_journal(args.path) else 1
+
+
 if __name__ == "__main__":
-    verify_journal()
+    raise SystemExit(main())
