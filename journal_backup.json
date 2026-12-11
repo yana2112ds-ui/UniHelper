@@ -1,0 +1,60 @@
+[
+    {
+        "id": 1,
+        "category": "question",
+        "action": "answer",
+        "message": "Где находится библиотека?",
+        "response": "Библиотека находится на первом этаже"
+    },
+    {
+        "id": 2,
+        "category": "question",
+        "action": "answer",
+        "message": "Где находится библиотека?",
+        "response": "Библиотека находится на первом этаже"
+    },
+    {
+        "id": 3,
+        "category": "complaint",
+        "action": "transfer",
+        "message": "Хочу оставить жалобу",
+        "response": "Обращение передано сотруднику"
+    },
+    {
+        "id": 4,
+        "category": "complaint",
+        "action": "transfer",
+        "message": "Хочу оставить жалобу",
+        "response": "Обращение передано сотруднику"
+    },
+    {
+        "id": 5,
+        "category": "complaint",
+        "action": "transfer",
+        "message": "Хочу оставить жалобу",
+        "response": "Обращение передано сотруднику"
+    },
+    {
+        "id": 6,
+        "category": "question",
+        "action": "answer",
+        "message": "Где находится библиотека?",
+        "response": "Библиотека находится на первом этаже"
+    },
+    {
+        "id": 7,
+        "timestamp": "2026-12-06T20:49:10.755075",
+        "category": "complaint",
+        "action": "transfer",
+        "message": "Хочу оставить жалобу",
+        "response": "Обращение передано сотруднику"
+    },
+    {
+        "id": 8,
+        "timestamp": "2026-12-06T20:49:30.816680",
+        "category": "question",
+        "action": "answer",
+        "message": "Где находится библиотека?",
+        "response": "Библиотека находится на первом этаже"
+    }
+]
