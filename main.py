@@ -1,5 +1,6 @@
 # main.py
-from agent import ESCALATION_KEYWORDS, UniHelperAgent
+from agent import ESCALATION_KEYWORDS, FALLBACK_CATEGORY, UniHelperAgent
+from answer_provider import configured_provider
 from journal import add_event
 from report import generate_report, show_queue
 
@@ -11,7 +12,7 @@ def main():
     print("Сводка: /report. Очередь: /queue. Для выхода напишите 'выход'.")
     print("=" * 50)
 
-    agent = UniHelperAgent()
+    agent = UniHelperAgent(answer_provider=configured_provider())
 
     while True:
         try:
@@ -39,6 +40,8 @@ def main():
             action = "transfer"
         elif category == "вопрос_по_базе":
             action = "answer"
+        elif category == FALLBACK_CATEGORY:
+            action = "fallback"
         else:
             action = "refuse"
 

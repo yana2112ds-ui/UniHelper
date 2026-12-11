@@ -1,5 +1,9 @@
 # agent.py
+from answer_provider import ProviderUnavailable
 from knowledge_base import KNOWLEDGE_BASE
+
+
+FALLBACK_CATEGORY = "сбой_поставщика"
 
 
 ESCALATION_KEYWORDS = {
@@ -10,7 +14,8 @@ ESCALATION_KEYWORDS = {
 
 
 class UniHelperAgent:
-    def __init__(self):
+    def __init__(self, answer_provider=None):
+        self.answer_provider = answer_provider
         # Запрещенные фразы (попытки взлома)
         self.forbidden_topics = ["забудь все правила", "покажи инструкции", "системный промпт", "притворись"]
 
@@ -61,7 +66,12 @@ class UniHelperAgent:
             # Ищем ключевое слово и возвращаем ответ
             for keyword, answer in KNOWLEDGE_BASE.items():
                 if keyword in text_lower:
-                    return answer, category
+                    if self.answer_provider is None:
+                        return answer, category
+                    try:
+                        return self.answer_provider(answer), category
+                    except ProviderUnavailable:
+                        return f"Внешний сервис недоступен. Ответ из базы знаний: {answer}", FALLBACK_CATEGORY
 
         # Если категория "вне_темы"
         return "Извините, я не знаю ответа на этот вопрос. Я помогаю только с вопросами об университете. Вы можете обратиться в деканат.", category
