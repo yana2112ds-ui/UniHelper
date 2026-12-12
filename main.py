@@ -1,7 +1,8 @@
-# main.py
+from datetime import datetime
+
 from agent import ESCALATION_KEYWORDS, FALLBACK_CATEGORY, UniHelperAgent
 from answer_provider import configured_provider
-from journal import add_event
+from journal import add_request
 from report import generate_report, show_queue
 
 
@@ -35,7 +36,9 @@ def main():
                 print("UniHelper: Не удалось прочитать журнал.")
             continue
 
+        received_at = datetime.now().astimezone()
         response, category = agent.get_response(user_input)
+        completed_at = datetime.now().astimezone()
         if category in ESCALATION_KEYWORDS:
             action = "transfer"
         elif category == "вопрос_по_базе":
@@ -47,7 +50,7 @@ def main():
 
         try:
             # Сохраняем только категорию и действие. Текст может содержать личные данные.
-            event = add_event(category, action, "", "")
+            event = add_request(category, action, received_at, completed_at)
         except (OSError, ValueError):
             print("UniHelper: Не удалось записать обращение в журнал.")
 

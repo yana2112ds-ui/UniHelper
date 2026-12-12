@@ -80,21 +80,46 @@ def migrate_legacy_journal(path):
     return len(events)
 
 
-def add_event(category, action, message, response):
-    """Проверяет существующую цепочку и добавляет событие с SHA-256."""
-    events = load_journal()
-    previous_hash = validate_chain(events)
+def _append_event(events, previous_hash, timestamp, category, action, message="", response="", **metadata):
     event = {
         "id": len(events) + 1,
-        "timestamp": datetime.now().astimezone().isoformat(),
+        "timestamp": timestamp.isoformat(),
         "category": category,
         "action": action,
         "message": message,
         "response": response,
         "prev_hash": previous_hash,
+        **metadata,
     }
     event["hash"] = calculate_hash(event)
     events.append(event)
+    return event
+
+
+def add_event(category, action, message, response):
+    """Добавляет одиночное событие в прежнем формате."""
+    events = load_journal()
+    previous_hash = validate_chain(events)
+    event = _append_event(
+        events, previous_hash, datetime.now().astimezone(), category, action, message, response
+    )
     save_journal(events)
     print("Событие успешно записано в журнал!")
     return event
+
+
+def add_request(category, action, received_at, completed_at):
+    """Сохраняет приём и результат обращения одной атомарной записью файла."""
+    events = load_journal()
+    previous_hash = validate_chain(events)
+    case_id = len(events) + 1
+    received = _append_event(
+        events, previous_hash, received_at, category, "received",
+        case_id=case_id, activity="received",
+    )
+    completed = _append_event(
+        events, received["hash"], completed_at, category, action,
+        case_id=case_id, activity=action,
+    )
+    save_journal(events)
+    return completed

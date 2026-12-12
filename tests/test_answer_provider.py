@@ -47,7 +47,7 @@ class AnswerProviderTests(unittest.TestCase):
                 redirect_stdout(output),
             ):
                 main()
-            entry = journal.load_journal(log_path)[0]
+            entry = journal.load_journal(log_path)[-1]
             self.assertEqual((entry["category"], entry["action"]), (FALLBACK_CATEGORY, "fallback"))
             self.assertEqual((entry["message"], entry["response"]), ("", ""))
             self.assertIn(self.known_answer, output.getvalue())

@@ -231,3 +231,6 @@ venv/
 
 # Локальный журнал UniHelper
 /journal.json
+
+# Локальная выгрузка этапов UniHelper
+/activity.csv

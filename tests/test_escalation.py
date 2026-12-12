@@ -34,14 +34,14 @@ class EscalationTests(unittest.TestCase):
             with patch.object(journal, "journal_file", journal_path), \
                  patch("builtins.input", side_effect=messages), redirect_stdout(output):
                 main()
-            self.assertIn("Номер обращения в локальной очереди: 2", output.getvalue())
-            self.assertIn("№2 | индивидуальное_решение", output.getvalue())
+            self.assertIn("Номер обращения в локальной очереди: 4", output.getvalue())
+            self.assertIn("№4 | индивидуальное_решение", output.getvalue())
             self.assertNotIn("№1 |", output.getvalue())
             self.assertNotIn("ЛИЧНЫЙ_МАРКЕР", journal_path.read_text(encoding="utf-8"))
 
     def test_failed_write_does_not_confirm_queue_registration(self):
         output = io.StringIO()
-        with patch("main.add_event", side_effect=OSError), \
+        with patch("main.add_request", side_effect=OSError), \
              patch("builtins.input", side_effect=["Лифт не работает", "выход"]), \
              redirect_stdout(output):
             main()

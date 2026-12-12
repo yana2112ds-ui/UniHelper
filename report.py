@@ -1,29 +1,30 @@
 
+import argparse
+import csv
+from collections import Counter, defaultdict
+from datetime import datetime
 from pathlib import Path
-from collections import Counter
+from statistics import mean
 
-from journal import load_journal
-
-BASE_DIR = Path(__file__).resolve().parent
-JOURNAL_FILE = BASE_DIR / "journal.json"
+import journal
 
 
 def generate_report():
-    if not JOURNAL_FILE.exists():
+    if not journal.journal_file.exists():
         print("Журнал не найден.")
         return
 
-    journal = load_journal()
+    events = [event for event in journal.load_journal() if event.get("action") != "received"]
 
-    total = len(journal)
+    total = len(events)
 
     categories = Counter(
         event.get("category", "unknown")
-        for event in journal
+        for event in events
     )
 
     transferred = sum(
-        1 for event in journal
+        1 for event in events
         if event.get("action") == "transfer"
     )
 
@@ -41,7 +42,7 @@ def generate_report():
 def show_queue():
     """Показывает зарегистрированные обращения для просмотра сотрудником."""
     print("Локальная очередь обращений:")
-    queued = [event for event in load_journal() if event.get("action") == "transfer"]
+    queued = [event for event in journal.load_journal() if event.get("action") == "transfer"]
     if not queued:
         print("Очередь пуста.")
         return
@@ -50,5 +51,59 @@ def show_queue():
         print(f"№{event.get('id', '—')} | {event.get('category', '—')}")
 
 
+def export_activity(destination):
+    """Выгружает этапы и сравнивает среднее время переходов."""
+    events = journal.load_journal()
+    journal.validate_chain(events)
+    fields = ("case_id", "activity", "timestamp")
+    rows = [
+        {field: event[field] for field in fields}
+        for event in events if all(field in event for field in fields)
+    ]
+    durations = defaultdict(list)
+    preceding = {}
+    for row in rows:
+        case_id = row["case_id"]
+        activity = row["activity"]
+        timestamp = datetime.fromisoformat(row["timestamp"])
+        if activity == "received":
+            preceding[case_id] = timestamp
+        elif case_id in preceding:
+            seconds = (timestamp - preceding.pop(case_id)).total_seconds()
+            if seconds >= 0:
+                durations[("received", activity)].append(seconds)
+
+    with destination.open("x", encoding="utf-8-sig", newline="") as output:
+        writer = csv.DictWriter(output, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    print(f"Выгружено событий: {len(rows)}. Записей без этапов пропущено: {len(events) - len(rows)}.")
+    if not durations:
+        print("Недостаточно данных для сравнения переходов.")
+        return
+    summary = sorted(
+        ((source, target, mean(samples), len(samples)) for (source, target), samples in durations.items()),
+        key=lambda item: (-item[2], item[1]),
+    )
+    for source, target, average, count in summary:
+        print(f"{source} → {target}: {average:.6f} с в среднем (n={count})")
+    source, target, _, _ = summary[0]
+    print(f"Самый длительный переход по среднему времени: {source} → {target}.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Сводка и экспорт UniHelper")
+    parser.add_argument("--csv", type=Path, help="Сохранить этапы в новый CSV-файл")
+    args = parser.parse_args()
+    try:
+        if args.csv is None:
+            generate_report()
+        else:
+            export_activity(args.csv)
+    except (OSError, ValueError) as error:
+        parser.exit(1, f"Ошибка: {error}\n")
+
+
 if __name__ == "__main__":
-    generate_report()
+    main()
