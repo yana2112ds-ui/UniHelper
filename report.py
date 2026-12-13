@@ -7,6 +7,7 @@ from pathlib import Path
 from statistics import mean
 
 import journal
+from delivery import DELIVERY_ACTIONS, SENT
 
 
 def generate_report():
@@ -14,7 +15,7 @@ def generate_report():
         print("Журнал не найден.")
         return
 
-    events = [event for event in journal.load_journal() if event.get("action") != "received"]
+    events = [event for event in journal.load_journal() if event.get("action") not in DELIVERY_ACTIONS | {"received"}]
 
     total = len(events)
 
@@ -42,13 +43,23 @@ def generate_report():
 def show_queue():
     """Показывает зарегистрированные обращения для просмотра сотрудником."""
     print("Локальная очередь обращений:")
-    queued = [event for event in journal.load_journal() if event.get("action") == "transfer"]
+    events = journal.load_journal()
+    queued = [event for event in events if event.get("action") == "transfer"]
+    deliveries = {
+        event.get("request_id"): event["action"]
+        for event in events if event.get("action") in DELIVERY_ACTIONS
+    }
     if not queued:
         print("Очередь пуста.")
         return
 
     for event in queued:
-        print(f"№{event.get('id', '—')} | {event.get('category', '—')}")
+        request_id = event.get("id", "—")
+        status = deliveries.get(request_id)
+        line = f"№{request_id} | {event.get('category', '—')}"
+        if status is not None:
+            line += " | принято почтой" if status == SENT else " | ошибка доставки"
+        print(line)
 
 
 def export_activity(destination):

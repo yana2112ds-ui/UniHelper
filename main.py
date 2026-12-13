@@ -2,7 +2,8 @@ from datetime import datetime
 
 from agent import ESCALATION_KEYWORDS, FALLBACK_CATEGORY, UniHelperAgent
 from answer_provider import configured_provider
-from journal import add_request
+from delivery import SENT, notify_staff
+from journal import add_delivery_status, add_request
 from report import generate_report, show_queue
 
 
@@ -57,6 +58,16 @@ def main():
         else:
             if action == "transfer":
                 response += f" Номер обращения в локальной очереди: {event['id']}."
+                delivery = notify_staff(event)
+                if delivery is not None:
+                    try:
+                        add_delivery_status(event["id"], category, delivery)
+                    except (OSError, ValueError):
+                        print("UniHelper: Не удалось сохранить статус доставки.")
+                    if delivery == SENT:
+                        response += " Почтовый сервер принял уведомление."
+                    else:
+                        response += " Не удалось отправить уведомление. Заявка осталась в очереди."
 
         # Выводим ответ
         print(f"UniHelper: {response}")

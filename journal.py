@@ -123,3 +123,14 @@ def add_request(category, action, received_at, completed_at):
     )
     save_journal(events)
     return completed
+
+
+def add_delivery_status(request_id, category, action):
+    """Связывает попытку доставки с номером зарегистрированной заявки."""
+    events = load_journal()
+    previous_hash = validate_chain(events)
+    _append_event(
+        events, previous_hash, datetime.now().astimezone(), category, action,
+        request_id=request_id,
+    )
+    save_journal(events)

@@ -59,3 +59,32 @@ class AnswerProviderTests(unittest.TestCase):
             self.assertEqual(agent.get_response("Не работает лифт")[1], "заявка")
             self.assertEqual(agent.get_response("Как сварить борщ?")[1], "вне_темы")
         call.assert_not_called()
+
+
+class OllamaTests(unittest.TestCase):
+    def test_ollama_uses_native_payload_and_a_local_default_url(self):
+        from answer_provider import OLLAMA_TIMEOUT_SECONDS, OLLAMA_URL, configured_provider
+
+        with (
+            patch.dict("os.environ", {"UNIHELPER_OLLAMA_MODEL": "qwen2.5:0.5b"}, clear=True),
+            patch("answer_provider.urlopen", return_value=io.BytesIO(b'{"response":"ok","done":true}')) as call,
+        ):
+            self.assertEqual(configured_provider()("Справка из базы"), "ok")
+        request = call.call_args.args[0]
+        self.assertEqual(request.full_url, OLLAMA_URL)
+        payload = json.loads(request.data)
+        self.assertEqual(payload["model"], "qwen2.5:0.5b")
+        self.assertEqual(payload["prompt"], "Справка из базы")
+        self.assertIs(payload["stream"], False)
+        self.assertEqual(call.call_args.kwargs["timeout"], OLLAMA_TIMEOUT_SECONDS)
+
+    def test_ollama_connection_error_uses_local_answer(self):
+        from answer_provider import configured_provider
+
+        with (
+            patch.dict("os.environ", {"UNIHELPER_OLLAMA_MODEL": "qwen2.5:0.5b"}, clear=True),
+            patch("answer_provider.urlopen", side_effect=URLError("offline")),
+        ):
+            answer, category = UniHelperAgent(configured_provider()).get_response("Где библиотека?")
+        self.assertEqual(category, FALLBACK_CATEGORY)
+        self.assertIn(KNOWLEDGE_BASE["библиотек"], answer)
