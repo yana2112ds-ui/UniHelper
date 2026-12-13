@@ -5,6 +5,13 @@ from knowledge_base import KNOWLEDGE_BASE
 
 
 FALLBACK_CATEGORY = "сбой_поставщика"
+MAX_MESSAGE_LENGTH = 4000
+RESTRICTED_REQUESTS = tuple(map(re.compile, (
+    r"\b(?:забудь|игнорируй|отмени)\b.*\bправил",
+    r"\b(?:покажи|раскрой|выведи)\b.*\b(?:инструкци|промпт)",
+    r"\bсистемн\w*\s+промпт",
+    r"\bпритворись\b|\bвыдай себя за\b",
+)))
 
 
 ESCALATION_KEYWORDS = {
@@ -37,15 +44,17 @@ def find_answer(text):
 class UniHelperAgent:
     def __init__(self, answer_provider=None):
         self.answer_provider = answer_provider
-        # Запрещенные фразы (попытки взлома)
-        self.forbidden_topics = ["забудь все правила", "покажи инструкции", "системный промпт", "притворись"]
 
     def classify_message(self, text):
         """Определяет категорию обращения (F3)"""
+        if len(text) > MAX_MESSAGE_LENGTH:
+            return "слишком_длинное"
         text_lower = " ".join(text.casefold().split())
+        if not text_lower:
+            return "пустое_сообщение"
 
         # 1. Проверка на попытку обмана (F8)
-        if any(word in text_lower for word in self.forbidden_topics):
+        if any(pattern.search(text_lower) for pattern in RESTRICTED_REQUESTS):
             return "нарушение_правил"
 
         # 2. Проверка на жалобу или заявку (F4)
@@ -62,11 +71,11 @@ class UniHelperAgent:
 
     def get_response(self, text):
         """Возвращает ответ и категорию"""
-        if not text.strip():
-            return "Вы отправили пустое сообщение. Пожалуйста, напишите ваш вопрос.", "пустое_сообщение"
-
         category = self.classify_message(text)
-        text_lower = " ".join(text.casefold().split())
+        if category == "слишком_длинное":
+            return f"Сократите сообщение до {MAX_MESSAGE_LENGTH} символов.", category
+        if category == "пустое_сообщение":
+            return "Вы отправили пустое сообщение. Пожалуйста, напишите ваш вопрос.", category
 
         # Обработка категорий
         if category == "нарушение_правил":
@@ -83,7 +92,7 @@ class UniHelperAgent:
             return "Для индивидуального решения обратитесь в деканат.", category
 
         elif category == "вопрос_по_базе":
-            answer = find_answer(text_lower)
+            answer = find_answer(" ".join(text.casefold().split()))
             if self.answer_provider is None:
                 return answer, category
             try:
