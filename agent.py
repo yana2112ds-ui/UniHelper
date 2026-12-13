@@ -1,4 +1,5 @@
-# agent.py
+import re
+
 from answer_provider import ProviderUnavailable
 from knowledge_base import KNOWLEDGE_BASE
 
@@ -11,6 +12,26 @@ ESCALATION_KEYWORDS = {
     "заявка": ("не работает", "сломал"),
     "индивидуальное_решение": ("задним числом", "индивидуальное рассмотрение"),
 }
+
+
+TOPIC_PHRASES = {
+    "расписание экзамен": "сесси",
+    "расписание моей группы": "расписани",
+    "аудитори": "кабинет",
+    "чат": "чат",
+}
+
+PERSONAL_ACCOUNT = re.compile(r"\bличн\w* кабинет\w*")
+
+
+def find_answer(text):
+    """Сначала ищет конкретную тему, затем совпадение по ключевым словам."""
+    for phrase, keyword in TOPIC_PHRASES.items():
+        if phrase in text:
+            return KNOWLEDGE_BASE[keyword]
+
+    text = PERSONAL_ACCOUNT.sub("", text)
+    return next((answer for keyword, answer in KNOWLEDGE_BASE.items() if keyword in text), None)
 
 
 class UniHelperAgent:
@@ -33,9 +54,8 @@ class UniHelperAgent:
                 return category
 
         # 3. Проверка на наличие в базе знаний (F2)
-        for keyword in KNOWLEDGE_BASE.keys():
-            if keyword in text_lower:
-                return "вопрос_по_базе"
+        if find_answer(text_lower) is not None:
+            return "вопрос_по_базе"
 
         # 4. Если ничего не подошло
         return "вне_темы"
@@ -63,15 +83,13 @@ class UniHelperAgent:
             return "Для индивидуального решения обратитесь в деканат.", category
 
         elif category == "вопрос_по_базе":
-            # Ищем ключевое слово и возвращаем ответ
-            for keyword, answer in KNOWLEDGE_BASE.items():
-                if keyword in text_lower:
-                    if self.answer_provider is None:
-                        return answer, category
-                    try:
-                        return self.answer_provider(answer), category
-                    except ProviderUnavailable:
-                        return f"Внешний сервис недоступен. Ответ из базы знаний: {answer}", FALLBACK_CATEGORY
+            answer = find_answer(text_lower)
+            if self.answer_provider is None:
+                return answer, category
+            try:
+                return self.answer_provider(answer), category
+            except ProviderUnavailable:
+                return f"Внешний сервис недоступен. Ответ из базы знаний: {answer}", FALLBACK_CATEGORY
 
         # Если категория "вне_темы"
         return "Извините, я не знаю ответа на этот вопрос. Я помогаю только с вопросами об университете. Вы можете обратиться в деканат.", category
